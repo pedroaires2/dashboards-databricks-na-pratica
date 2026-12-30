@@ -9,7 +9,7 @@ Modelo para adaptar. Troque o que está entre `<>` e apague o que não servir.
 
 ## Regras
 
-1. **Prévia antes de qualquer mudança visual**, para que a pessoa veja o resultado antes de o dashboard mudar.
+1. **Mudou o visual, mostre a prévia primeiro.** O dashboard só é alterado depois do aceite.
 2. **Uma aprovação para gravar o rascunho e outra para publicar.**
 3. **O dashboard sai da mesma definição da prévia.** Não refazer o visual à parte.
 4. **Reutilizar antes de criar.** Tabela ou view nova só com pedido explícito.
@@ -17,7 +17,7 @@ Modelo para adaptar. Troque o que está entre `<>` e apague o que não servir.
 
 ## Segurança
 
-- Somente leitura por padrão. Criar, alterar, publicar ou apagar exige confirmação, por ação.
+- Consultar é livre; qualquer gravação ou exclusão pede confirmação, uma de cada vez.
 - Nunca pedir, digitar ou gravar senha, chave ou token. O login é feito pela pessoa.
 - Comparar com a versão atual antes de gravar, para não apagar o trabalho de outros.
 
@@ -25,7 +25,7 @@ Modelo para adaptar. Troque o que está entre `<>` e apague o que não servir.
 
 1. Entender a tela de origem: páginas, medidas, filtros e valores de abertura.
 2. Ligar cada campo à tabela de origem.
-3. Validar os números com o mesmo filtro.
+3. Comparar os números com a origem, usando filtros iguais.
 4. Montar a prévia e conferi-la.
 5. Executar todas as consultas.
 6. Gravar o rascunho, reler e entregar o link.
