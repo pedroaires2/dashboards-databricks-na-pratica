@@ -26,6 +26,7 @@ Cada texto trata de um problema comum, da decisão que recomendo e do que ela cu
 |---|---|
 | [painel.py](exemplos/painel.py) | De uma única definição, gera a prévia em HTML e o arquivo do dashboard |
 | [comparar.py](exemplos/comparar.py) | Compara resultados de dois ambientes e mostra só as diferenças |
+| [numero_br.py](exemplos/numero_br.py) | Converte número brasileiro e recusa o que não reconhece |
 | [publicacao_segura.py](exemplos/publicacao_segura.py) | Detecta se outra pessoa mudou o dashboard antes de você gravar |
 | [materializacao.sql](exemplos/materializacao.sql) | Modelo de tabela materializada com carga atômica |
 | [SKILL.md](modelo-de-skill/SKILL.md) | Modelo de skill para adaptar ao seu time |
@@ -41,6 +42,13 @@ python -m unittest discover -s testes
 ```
 
 Abra `saida/previa.html` no navegador. Ela precisa de internet para carregar o Vega-Lite.
+
+## Segurança do código
+
+- Não há senha, chave nem token, e nenhum exemplo se conecta a um ambiente de dados.
+- Textos recebem escape antes de entrar no SQL ou no HTML, com testes para isso.
+- A prévia carrega bibliotecas com versão exata e verificação de integridade.
+- São exemplos de estudo. Revise antes de usar com dados reais.
 
 ## O que foi testado
 
