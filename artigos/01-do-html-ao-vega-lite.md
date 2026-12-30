@@ -40,6 +40,20 @@ vegaEmbed('#grafico', {...spec, data: {name: 'databricks_query', values: linhas}
 
 Os filtros eu deixo nativos, porque eles já conversam com as consultas da página.
 
+## Segurança da prévia
+
+Os dados entram em um SQL e em uma página HTML, e nos dois lugares um texto pode virar comando. Por isso o exemplo faz o escape antes de montar cada um:
+
+```python
+def literal(v):  # texto para o SQL do Databricks (resumo)
+    return "'" + v.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+def js(o):       # dados dentro da tag <script>
+    return json.dumps(o, ensure_ascii=False).replace("<", "\\u003c")
+```
+
+As bibliotecas têm versão exata e `integrity`: se o arquivo do CDN mudar, o navegador não executa. A página também bloqueia o envio de dados por `fetch`. Mesmo assim, a prévia contém os dados que você colocou nela: trate o HTML com o mesmo cuidado que a base.
+
 ## Cuidados
 
 - **Texto não quebra linha sozinho.** Frase longa precisa ser encurtada ou dividida.

@@ -15,8 +15,8 @@ As regras se dividem em três padrões.
 - A tela abre com a resposta em uma frase, depois indicadores, evolução e detalhe.
 - Mês no eixo como `Nov/26`, nunca `2026-11-01`.
 - Todo ponto tem rótulo legível. Se não couber, reduzo séries, não a letra.
-- Verde e vermelho só para bom e ruim. Quando subir é ruim, inverto a condição, não as cores.
-- A mesma entidade tem a mesma cor em todas as abas.
+- Cor de alerta tem um significado só. Em indicador que piora quando cresce, mudo a regra e mantenho as cores.
+- Cada categoria mantém a sua cor em todo o dashboard.
 
 ### Engenharia
 
@@ -40,6 +40,29 @@ As regras se dividem em três padrões.
 | Login feito pela pessoa, no terminal dela | Senha e chave não devem entrar na conversa nem na skill |
 | O script de gravação simula por padrão | Rodar sem querer não grava nada |
 | Dizer o que não foi testado | Silêncio parece garantia |
+
+A trava de simulação cabe em poucas linhas. `planejar` está em [publicacao_segura.py](../exemplos/publicacao_segura.py), e `gravar_rascunho` é a função que você escreve para o seu ambiente:
+
+```python
+import argparse
+from publicacao_segura import planejar
+
+def executar(base, atual, nova, gravar_rascunho, argumentos=None):
+    opcoes = argparse.ArgumentParser()
+    opcoes.add_argument("--gravar", action="store_true", help="sem isto, só simula")
+    args = opcoes.parse_args(argumentos)
+
+    plano = planejar(base, atual, nova)
+    print(plano)
+    if not args.gravar:
+        return "simulação: nada foi gravado"
+    if not plano["pode_gravar_inteiro"]:
+        raise SystemExit("Outra pessoa mudou o dashboard. Nada foi gravado.")
+    gravar_rascunho(nova)
+    return "rascunho gravado"
+```
+
+Não há senha nem token no código. A função de gravação deve usar o login que já existe na máquina.
 
 Uma segunda skill, menor, só confere no início se os três ambientes estão conectados. Ela não guarda segredo: usa o login que já existe na máquina.
 

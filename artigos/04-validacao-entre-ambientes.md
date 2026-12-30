@@ -9,7 +9,7 @@ Na migração, o mesmo número passa por três motores: DAX no Power BI (ou no F
 | Passo | O que comparo | O que revela |
 |---|---|---|
 | 1 | Total da tela, com o mesmo filtro de abertura | Filtro esquecido, a causa mais comum |
-| 2 | Quebra por mês, categoria e canal | Período incompleto, regra diferente |
+| 2 | O mesmo total aberto por período e por grupo | Período incompleto, regra diferente |
 | 3 | Linha a linha, incluindo textos | Cadastro e arredondamento |
 | 4 | Quantidade de linhas e chaves repetidas | Junção que multiplica valores |
 | 5 | Arquivo de origem | Se o erro nasceu antes da carga |

@@ -6,12 +6,12 @@ Migrar um dashboard parece um trabalho de desenho. Na prática, o difícil é de
 
 ## O caminho que uso
 
-1. **Inventariar.** Listo páginas, medidas, filtros e os valores que já vêm selecionados na abertura.
+1. **Inventariar.** Anoto o que existe em cada página: visuais, cálculos e o estado inicial dos filtros.
 2. **Descer até a tabela bruta.** Abro cada view até chegar à origem. Um dashboard que parece usar poucas fontes pode depender de muitas tabelas, escondidas atrás de views.
 3. **Procurar antes de criar.** A tabela "faltante" pode já existir no destino com outro nome. Nome e estrutura parecidos, porém, não bastam: é preciso comparar os valores.
 4. **Validar os números** antes de desenhar.
 5. **Prévia, rascunho, publicação**, com uma aprovação para cada passo.
-6. **Desligar o antigo por último.** Até lá, ele é a referência visual e técnica.
+6. **Desligar o antigo por último.** Até lá, é nele que as dúvidas se resolvem.
 
 ## Decisões que evitam retrabalho
 
@@ -29,6 +29,37 @@ Migrar um dashboard parece um trabalho de desenho. Na prática, o difícil é de
 | Filtro procurando `A` onde a base grava `a` | A regra deixa de ser aplicada em silêncio |
 | Mês inicial fixo | O dashboard envelhece na virada do mês |
 | Valores digitados dentro do modelo | Não existem em nenhuma tabela e se perdem com o arquivo |
+
+A primeira armadilha some quando a conversão recusa o que não entende, em vez de descartar:
+
+```python
+import re
+from decimal import Decimal
+
+FORMATO = re.compile(r"-?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?", re.ASCII)
+
+def numero_br(texto):
+    limpo = texto.strip()
+    if not FORMATO.fullmatch(limpo):
+        raise ValueError(f"não é um número brasileiro: {texto!r}")
+    return Decimal(limpo.replace(".", "").replace(",", "."))
+
+numero_br("1.234,56")  # Decimal('1234.56')
+numero_br("1234.56")   # erro, em vez de um total errado
+```
+
+Use só em colunas que você sabe que estão no formato brasileiro: `1.234` será lido como mil duzentos e trinta e quatro.
+
+A segunda aparece contando os valores antes de escrever o filtro:
+
+```sql
+SELECT situacao, COUNT(*) AS linhas
+FROM catalogo.origem.vendas
+GROUP BY situacao
+ORDER BY linhas DESC;
+```
+
+Código: [numero_br.py](../exemplos/numero_br.py)
 
 ## Checklist para desligar o antigo
 

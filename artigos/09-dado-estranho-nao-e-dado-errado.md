@@ -28,6 +28,19 @@ Um exemplo comum é a razão que explode quando o divisor fica perto de zero. Po
 3. Criar um filtro para isolar os inválidos.
 4. Apontar que a correção pertence a quem gera a base, não ao dashboard.
 
+Os dois números cabem em uma consulta só:
+
+```sql
+SELECT COUNT(*)                                                     AS linhas,
+       COUNT_IF(ABS(divisor) < 0.01)                                AS invalidas,
+       AVG(valor / NULLIF(divisor, 0))                              AS media_todas,
+       AVG(CASE WHEN ABS(divisor) >= 0.01 THEN valor / divisor END) AS media_validas,
+       MEDIAN(valor / NULLIF(divisor, 0))                           AS mediana_todas
+FROM catalogo.origem.indicadores;
+```
+
+O corte de `0.01` é um exemplo. Quem conhece o indicador define o limite, e ele precisa estar escrito na tela. `NULLIF` evita a divisão por zero: essas linhas ficam fora de `media_todas`, mas são contadas em `invalidas`.
+
 ## O que ficou de regra
 
 - Valor extremo é **sinalizado**, não apagado em silêncio.
