@@ -6,6 +6,8 @@ Os dados são fictícios e ficam dentro da própria consulta, sem depender de ta
 Nada é enviado ao Databricks: o arquivo .lvdash.json é importado por você.
 """
 import json
+import math
+import re
 from pathlib import Path
 
 MESES = ["2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01", "2026-05-01", "2026-06-01"]
@@ -22,9 +24,20 @@ def dados():
     return linhas
 
 
+def literal(v):
+    """Valor pronto para o SQL do Databricks. Sem o escape, um texto com aspas poderia virar comando."""
+    if v is None:
+        return "NULL"
+    if isinstance(v, str):
+        return "'" + v.replace("\\", "\\\\").replace("'", "\\'") + "'"
+    if type(v) in (int, float) and math.isfinite(v):
+        return repr(v)
+    raise ValueError(f"tipo ou valor não aceito no SQL: {v!r}")
+
+
 def sql(linhas):
     colunas = list(linhas[0])
-    valores = ",\n  ".join("(" + ", ".join(repr(v) for v in linha.values()) + ")" for linha in linhas)
+    valores = ",\n  ".join("(" + ", ".join(literal(v) for v in linha.values()) + ")" for linha in linhas)
     return f"SELECT * FROM (VALUES\n  {valores}\n) AS t({', '.join(colunas)})"
 
 
@@ -76,7 +89,7 @@ def tabela():
         {"joinaggregate": [{"op": "max", "field": "venda", "as": "venda_categoria"}], "groupby": ["categoria"]},
         {"filter": {"or": ["datum.nivel === 'categoria'", {"param": "aberta", "empty": False}]}},
         {"window": [{"op": "row_number", "as": "pos"}], "sort": [{"field": "venda_categoria", "order": "descending"}, {"field": "categoria"}, {"field": "nivel"}, {"field": "venda", "order": "descending"}]},
-        # razão sobre somas, nunca média de percentuais
+        # divide os totais; a média dos percentuais daria outro número
         {"calculate": "datum.venda / datum.meta", "as": "atingido"},
         {"calculate": "(datum.nivel === 'categoria' ? '▸ ' : '└ ') + datum.item", "as": "txt_item"},
         {"calculate": MILHAR.format("venda"), "as": "txt_venda"},
@@ -118,14 +131,17 @@ def dashboard(linhas):
 
 
 HTML = """<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Prévia</title>
-<script src="https://cdn.jsdelivr.net/npm/vega@6"></script><script src="https://cdn.jsdelivr.net/npm/vega-lite@6"></script><script src="https://cdn.jsdelivr.net/npm/vega-embed@7"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<script src="https://cdn.jsdelivr.net/npm/vega@6.4.6/build/vega.min.js" integrity="sha256-n7u41xRFDWp628eC0hzhEe27cd7UCFZ1CPbQqBX/Bqw=" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/vega-lite@6.5.0/build/vega-lite.min.js" integrity="sha256-g+IV6E4wjuhoj6ZQO6Dxz4o8BcDWHfKEGguSv4aAngA=" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/vega-embed@7.5.0/build/vega-embed.min.js" integrity="sha256-5TijVVrHSBqOzhSFJO3CiSg5ICHe/nOieTMpUGbh/is=" crossorigin="anonymous"></script>
 <style>body{margin:0;padding:16px;background:#F1F5F4;color:#1F2937;font-family:Inter,Segoe UI,sans-serif}
 #g{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;margin-top:12px}.c{background:#fff;border-radius:12px;padding:14px;min-width:0}
 h2{font-size:14.5px;margin:0 0 8px}.v{width:100%;height:330px}@media(max-width:800px){.c{grid-column:1/-1!important}}</style>
 <label>Categoria <select id="f"><option value="">Todas</option></select></label><div id="g"></div>
 <script>const D=__DADOS__,V=__VISUAIS__,f=document.getElementById('f'),g=document.getElementById('g');window.ERROS=[];window.VIEWS={};
 [...new Set(D.map(r=>r.categoria))].forEach(c=>f.add(new Option(c,c)));
-V.forEach(v=>{const c=document.createElement('div');c.className='c';c.style.gridColumn='span '+v.largura;c.innerHTML='<h2></h2><div class="v" id="'+v.nome+'"></div>';c.firstChild.textContent=v.titulo;g.append(c)});
+V.forEach(v=>{const c=document.createElement('div');c.className='c';c.style.gridColumn='span '+v.largura;const h=document.createElement('h2'),d=document.createElement('div');h.textContent=v.titulo;d.className='v';d.id=v.nome;c.append(h,d);g.append(c)});
 // mesma conta do dashboard: agrupa pelas dimensões e soma as medidas
 function agrupar(v){const m=new Map();for(const r of D){if(f.value&&r.categoria!==f.value)continue;const k=v.dims.map(d=>r[d]).join('|');
 if(!m.has(k))m.set(k,Object.fromEntries([...v.dims.map(d=>[d,r[d]]),...v.somas.map(s=>[s,0])]));for(const s of v.somas)m.get(k)[s]+=r[s]}return[...m.values()]}
@@ -136,8 +152,10 @@ f.onchange=desenhar;desenhar()</script></html>"""
 def previa(linhas):
     visuais = [{"nome": n, "titulo": t, "largura": p[2], "spec": s, "dims": d, "somas": m} for n, t, p, s, d, m in VISUAIS]
     def js(o):
-        return json.dumps(o, ensure_ascii=False).replace("</", "<\\/")
-    return HTML.replace("__DADOS__", js(linhas)).replace("__VISUAIS__", js(visuais))
+        # sem nenhum "<", um texto dos dados não consegue fechar a tag <script>
+        return json.dumps(o, ensure_ascii=False).replace("<", "\\u003c")
+    partes = {"__DADOS__": js(linhas), "__VISUAIS__": js(visuais)}
+    return re.sub("__DADOS__|__VISUAIS__", lambda m: partes[m.group()], HTML)
 
 
 if __name__ == "__main__":
