@@ -1,12 +1,15 @@
 import copy
 import json
+import re
 import sys
 import unittest
+from decimal import Decimal
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "exemplos"))
 import painel
 from comparar import comparar
+from numero_br import numero_br
 from publicacao_segura import planejar
 
 
@@ -54,6 +57,37 @@ class Publicar(unittest.TestCase):
 
     def test_os_dois_mudaram_o_mesmo(self):
         self.assertEqual(planejar(self.base, self.mudar(1, "colega"), self.mudar(1, "eu"))["conflitos"], [("visao", "evolucao")])
+
+
+class NumeroBr(unittest.TestCase):
+    def test_converte(self):
+        self.assertEqual([numero_br(t) for t in ("1.234,56", "-7", " 0,5 ")], [Decimal("1234.56"), Decimal("-7"), Decimal("0.5")])
+
+    def test_recusa_o_que_nao_entende(self):
+        for t in ("1234.56", "nan", "", "1,2,3", "12.34", "1e9"):
+            with self.assertRaises(ValueError):
+                numero_br(t)
+
+
+class Seguranca(unittest.TestCase):
+    def test_texto_nao_vira_sql(self):
+        self.assertEqual(painel.literal("D'Água"), r"'D\'Água'")
+        self.assertEqual(painel.literal("x\\' OR 1=1 --"), r"'x\\\' OR 1=1 --'")
+        for v in (float("nan"), [1], True):
+            with self.assertRaises(ValueError):
+                painel.literal(v)
+
+    def test_texto_nao_fecha_o_script(self):
+        linhas = painel.dados()
+        normal = painel.previa(linhas).count("<")
+        linhas[0]["produto"] = "</script><script>alert(1)</script><!-- __VISUAIS__"
+        self.assertEqual(painel.previa(linhas).count("<"), normal)
+
+    def test_bibliotecas_com_versao_e_integridade(self):
+        tags = re.findall(r"<script src=[^>]+>", painel.HTML)
+        self.assertEqual(len(tags), 3)
+        for t in tags:
+            self.assertRegex(t, r'@\d+\.\d+\.\d+/.+ integrity="sha256-[^"]{44}" crossorigin="anonymous"')
 
 
 class Painel(unittest.TestCase):
